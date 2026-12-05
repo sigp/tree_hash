@@ -1,0 +1,19 @@
+error[E0080]: evaluation panicked: EIP-8016 compatibility of options `Path` (selector 1) and `Arguments` (selector 2) of compatible union `Spellings` is unknown: a type they hold does not define its shape; declare `TreeHash::MERKLE_SHAPE` for the type without one; options of one type are accepted only when spelled with the same path (not `$crate`)
+  --> tests/compile_fail_monomorphized/compatible_union_identity_path_against_arguments.rs:41:10
+   |
+41 | #[derive(TreeHash)]
+   |          ^^^^^^^^ evaluation of `<Spellings<Number> as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+
+note: erroneous constant encountered
+  --> tests/compile_fail_monomorphized/compatible_union_identity_path_against_arguments.rs:41:10
+   |
+41 | #[derive(TreeHash)]
+   |          ^^^^^^^^
+   |
+   = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+note: the above error was encountered while instantiating `fn <Spellings<Number> as TreeHash>::tree_hash_root`
+  --> tests/compile_fail_monomorphized/compatible_union_identity_path_against_arguments.rs:52:13
+   |
+52 |     let _ = value.tree_hash_root();
+   |             ^^^^^^^^^^^^^^^^^^^^^^

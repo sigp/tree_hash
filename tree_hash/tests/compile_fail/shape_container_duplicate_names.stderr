@@ -1,0 +1,23 @@
+error[E0080]: evaluation panicked: illegal container: two fields share a name
+ --> tests/compile_fail/shape_container_duplicate_names.rs:4:24
+  |
+4 |   const _: MerkleShape = MerkleShape::container(&[
+  |  ________________________^
+5 | |     FieldShape::new("a", &MerkleShape::uint(8)),
+6 | |     FieldShape::new("a", &MerkleShape::uint(16)),
+7 | | ]);
+  | |__^ evaluation of `_` failed inside this call
+  |
+note: inside `MerkleShape::container`
+ --> $RUST/core/src/panic.rs
+  |
+  |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: src/merkle_shape.rs
+  |
+  | /         assert!(
+  | |             names_are_distinct(fields),
+  | |             "illegal container: two fields share a name"
+  | |         );
+  | |_________- in this macro invocation

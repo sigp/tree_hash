@@ -1,0 +1,13 @@
+error[E0080]: evaluation panicked: EIP-8016 illegal type: options `Pair` (selector 1) and `Renamed` (selector 2) of compatible union `Either` have incompatible Merkleization
+  --> tests/compile_fail/compatible_union_incompatible_container_names.rs:16:10
+   |
+16 | #[derive(TreeHash)]
+   |          ^^^^^^^^ evaluation of `<Either as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+
+note: erroneous constant encountered
+  --> tests/compile_fail/compatible_union_incompatible_container_names.rs:16:10
+   |
+16 | #[derive(TreeHash)]
+   |          ^^^^^^^^
+   |
+   = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)

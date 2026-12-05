@@ -3,8 +3,8 @@ use ssz::ProgressiveBitList;
 use ssz_derive::Encode;
 use std::str::FromStr;
 use tree_hash::{
-    merkle_root, mix_in_active_fields, Hash256, MerkleHasher, PackedEncoding,
-    ProgressiveMerkleHasher, TreeHash, BYTES_PER_CHUNK,
+    merkle_root, mix_in_active_fields, FieldShape, Hash256, MerkleHasher, MerkleShape,
+    PackedEncoding, ProgressiveMerkleHasher, TreeHash, UnionOptionShape, BYTES_PER_CHUNK,
 };
 use tree_hash_derive::TreeHash;
 
@@ -20,6 +20,10 @@ impl From<Vec<u8>> for HashVec {
 }
 
 impl tree_hash::TreeHash for HashVec {
+    // The root pads to no limit, which is `List[uint8, 32]` for the one-chunk values hashed here.
+    const MERKLE_SHAPE: &'static MerkleShape =
+        &MerkleShape::list(&MerkleShape::uint(8), BYTES_PER_CHUNK);
+
     fn tree_hash_type() -> tree_hash::TreeHashType {
         tree_hash::TreeHashType::List
     }
@@ -388,13 +392,15 @@ fn progressive_container_inactive_field() {
     assert_eq!(container.tree_hash_root(), expected);
 }
 
+// EIP-8016 makes a union illegal when two options have incompatible Merkleization.
+// Both options hold one type, so only the selector tells their roots apart.
 #[derive(TreeHash)]
 #[tree_hash(enum_behaviour = "compatible_union")]
 enum CompatUnion {
     #[tree_hash(selector = "1")]
     A(u8),
     #[tree_hash(selector = "4")]
-    B(HashVec),
+    B(u8),
 }
 
 #[test]
@@ -405,8 +411,8 @@ fn compatible_union() {
         mix_in_selector(u8_hash(2), 1)
     );
     assert_eq!(
-        CompatUnion::B(HashVec::from(vec![2])).tree_hash_root(),
-        mix_in_selector(u8_hash_concat(2, 1), 4)
+        CompatUnion::B(2).tree_hash_root(),
+        mix_in_selector(u8_hash(2), 4)
     );
 }
 
@@ -418,6 +424,29 @@ enum CompatUnionSszSelectors {
     A(u8),
     #[ssz(selector = "5")]
     B(u8),
+}
+
+// Both options are lists, so each root is the list root with the selector mixed in.
+#[derive(TreeHash)]
+#[tree_hash(enum_behaviour = "compatible_union")]
+enum CompatUnionList {
+    #[tree_hash(selector = "1")]
+    A(HashVec),
+    #[tree_hash(selector = "4")]
+    B(HashVec),
+}
+
+#[test]
+fn compatible_union_list_options() {
+    // The list [2] has the root hash(chunk(2) ++ chunk(length 1)).
+    assert_eq!(
+        CompatUnionList::A(HashVec::from(vec![2])).tree_hash_root(),
+        mix_in_selector(u8_hash_concat(2, 1), 1)
+    );
+    assert_eq!(
+        CompatUnionList::B(HashVec::from(vec![2])).tree_hash_root(),
+        mix_in_selector(u8_hash_concat(2, 1), 4)
+    );
 }
 
 #[test]
@@ -707,4 +736,126 @@ fn progressive_container_and_compatible_union_are_container_type() {
         CompatUnion::tree_hash_type(),
         tree_hash::TreeHashType::Container
     );
+}
+
+const UINT8: &MerkleShape = &MerkleShape::uint(8);
+const UINT16: &MerkleShape = &MerkleShape::uint(16);
+const UINT64: &MerkleShape = &MerkleShape::uint(64);
+
+#[derive(TreeHash)]
+struct RawFieldName {
+    r#type: u8,
+}
+
+#[allow(dead_code, reason = "only the shape of this enum is read")]
+#[derive(TreeHash)]
+#[tree_hash(enum_behaviour = "transparent")]
+enum MixedTrans {
+    WithSkip(WithSkip),
+    Gap(ProgressiveContainerWithGap),
+}
+
+#[test]
+fn container_merkle_shape() {
+    // A container lists its hashed fields in order, and a skipped field takes no part.
+    assert_eq!(*WithSkip::MERKLE_SHAPE, {
+        const EXPECTED: MerkleShape =
+            MerkleShape::container(&[FieldShape::new("a", UINT8), FieldShape::new("c", UINT8)]);
+        EXPECTED
+    });
+
+    // A generic field takes the shape of the type it is instantiated with.
+    assert_eq!(*Generic::<u16>::MERKLE_SHAPE, {
+        const EXPECTED: MerkleShape = MerkleShape::container(&[
+            FieldShape::new("value", UINT16),
+            FieldShape::new("count", UINT64),
+        ]);
+        EXPECTED
+    });
+
+    // SSZ names the field `type`, without the raw identifier prefix.
+    assert_eq!(*RawFieldName::MERKLE_SHAPE, {
+        const EXPECTED: MerkleShape = MerkleShape::container(&[FieldShape::new("type", UINT8)]);
+        EXPECTED
+    });
+}
+
+#[test]
+fn progressive_container_merkle_shape() {
+    // Layout (1, 0, 1): `a` sits at position 0 and `c` at position 2.
+    assert_eq!(*ProgressiveContainerWithGap::MERKLE_SHAPE, {
+        const EXPECTED: MerkleShape = MerkleShape::progressive_container(
+            &[true, false, true],
+            &[FieldShape::new("a", UINT8), FieldShape::new("c", UINT16)],
+        );
+        EXPECTED
+    });
+}
+
+#[test]
+fn compatible_union_merkle_shape() {
+    // Each option keeps its selector and its type's shape, in declaration order.
+    assert_eq!(*CompatUnionSszSelectors::MERKLE_SHAPE, {
+        const EXPECTED: MerkleShape = MerkleShape::compatible_union(&[
+            UnionOptionShape::new(3, UINT8),
+            UnionOptionShape::new(5, UINT8),
+        ]);
+        EXPECTED
+    });
+}
+
+#[allow(dead_code, reason = "only the shape of this enum is read")]
+#[derive(TreeHash)]
+#[tree_hash(enum_behaviour = "transparent")]
+enum ThreeTrans {
+    A(u8),
+    B(u16),
+    C(u8),
+}
+
+#[allow(dead_code, reason = "only the shape of this enum is read")]
+#[derive(TreeHash)]
+#[tree_hash(enum_behaviour = "transparent")]
+enum TwoThenOneTrans {
+    A(u8),
+    B(u8),
+    C(u16),
+}
+
+pub type DollarCrateNumber = u8;
+
+// A `$crate` path names a type of the crate that defines the macro, which no token comparison sees.
+macro_rules! dollar_crate_transparent {
+    () => {
+        #[allow(dead_code, reason = "only the shape of this enum is read")]
+        #[derive(TreeHash)]
+        #[tree_hash(enum_behaviour = "transparent")]
+        enum DollarCrateTrans {
+            A($crate::DollarCrateNumber),
+            B($crate::DollarCrateNumber),
+        }
+    };
+}
+
+dollar_crate_transparent!();
+
+#[test]
+fn enum_merkle_shapes_other_than_compatible_union() {
+    // A transparent enum over one type hashes as that type, so it has that type's shape.
+    assert_eq!(FixedTrans::MERKLE_SHAPE, UINT8);
+
+    // Over two types it has no single shape, so it stays opaque.
+    assert_eq!(*MixedTrans::MERKLE_SHAPE, MerkleShape::opaque());
+
+    // One variant of another type is enough: `uint8`, `uint16`, `uint8` stays opaque.
+    assert_eq!(*ThreeTrans::MERKLE_SHAPE, MerkleShape::opaque());
+
+    // The differing type may come last: `uint8`, `uint8`, `uint16` stays opaque.
+    assert_eq!(*TwoThenOneTrans::MERKLE_SHAPE, MerkleShape::opaque());
+
+    // A `$crate` path may name a different type in each crate, so it is never one type.
+    assert_eq!(*DollarCrateTrans::MERKLE_SHAPE, MerkleShape::opaque());
+
+    // A legacy union is no SSZ type, so it stays opaque.
+    assert_eq!(*FixedUnion::MERKLE_SHAPE, MerkleShape::opaque());
 }

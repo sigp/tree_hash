@@ -1,0 +1,13 @@
+error[E0080]: evaluation panicked: EIP-8016 illegal type: options `Square` (selector 1) and `Shade` (selector 3) of compatible union `Shape` have incompatible Merkleization
+  --> tests/compile_fail/compatible_union_incompatible_non_adjacent_options.rs:23:10
+   |
+23 | #[derive(TreeHash)]
+   |          ^^^^^^^^ evaluation of `<Shape as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#1}` failed here
+
+note: erroneous constant encountered
+  --> tests/compile_fail/compatible_union_incompatible_non_adjacent_options.rs:23:10
+   |
+23 | #[derive(TreeHash)]
+   |          ^^^^^^^^
+   |
+   = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)

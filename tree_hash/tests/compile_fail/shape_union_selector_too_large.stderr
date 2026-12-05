@@ -1,0 +1,19 @@
+error[E0080]: evaluation panicked: illegal compatible union: EIP-8016 forbids a selector outside 1 to 127
+ --> tests/compile_fail/shape_union_selector_too_large.rs:5:5
+  |
+5 |     MerkleShape::compatible_union(&[UnionOptionShape::new(128, &MerkleShape::uint(8))]);
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed inside this call
+  |
+note: inside `MerkleShape::compatible_union`
+ --> $RUST/core/src/panic.rs
+  |
+  |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: src/merkle_shape.rs
+  |
+  | /             assert!(
+  | |                 MIN_SELECTOR <= selector && selector <= MAX_SELECTOR,
+  | |                 "illegal compatible union: EIP-8016 forbids a selector outside 1 to 127"
+  | |             );
+  | |_____________- in this macro invocation

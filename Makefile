@@ -11,6 +11,6 @@ coverage:
 	env LD_LIBRARY_PATH="$(shell rustc --print sysroot)/lib" \
 	cargo-tarpaulin --workspace --all-features --out xml --exclude tree_hash_derive \
 		--exclude-files tree_hash/tests/trybuild.rs \
-		-- --skip compile_fail
+		-- --skip compile_fail --skip compile_fail_monomorphized_and_compile_pass
 
 .PHONY: coverage

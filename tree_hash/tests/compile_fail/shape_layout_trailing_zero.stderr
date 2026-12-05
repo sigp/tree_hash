@@ -1,0 +1,19 @@
+error[E0080]: evaluation panicked: illegal progressive container: EIP-7495 forbids an active_fields ending in 0
+ --> tests/compile_fail/shape_layout_trailing_zero.rs:5:5
+  |
+5 |     MerkleShape::progressive_container(&[true, false], &[FieldShape::new("a", &MerkleShape::uint(8))]);
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed inside this call
+  |
+note: inside `MerkleShape::progressive_container`
+ --> $RUST/core/src/panic.rs
+  |
+  |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: src/merkle_shape.rs
+  |
+  | /         assert!(
+  | |             active_fields[active_fields.len() - 1],
+  | |             "illegal progressive container: EIP-7495 forbids an active_fields ending in 0"
+  | |         );
+  | |_________- in this macro invocation

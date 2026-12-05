@@ -1,0 +1,19 @@
+error[E0080]: evaluation panicked: illegal progressive container: EIP-7495 forbids more than 256 active_fields entries
+  --> tests/compile_fail/shape_layout_too_long.rs:11:5
+   |
+11 |     MerkleShape::progressive_container(&LAYOUT, &[FieldShape::new("a", &MerkleShape::uint(8))]);
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed inside this call
+   |
+note: inside `MerkleShape::progressive_container`
+  --> $RUST/core/src/panic.rs
+   |
+   |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+   |
+  ::: src/merkle_shape.rs
+   |
+   | /         assert!(
+   | |             active_fields.len() <= MAX_ACTIVE_FIELDS,
+   | |             "illegal progressive container: EIP-7495 forbids more than 256 active_fields entries"
+   | |         );
+   | |_________- in this macro invocation

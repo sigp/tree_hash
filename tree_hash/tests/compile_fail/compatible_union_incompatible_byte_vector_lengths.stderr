@@ -1,0 +1,13 @@
+error[E0080]: evaluation panicked: EIP-8016 illegal type: options `Address` (selector 1) and `Root` (selector 2) of compatible union `Key` have incompatible Merkleization
+ --> tests/compile_fail/compatible_union_incompatible_byte_vector_lengths.rs:5:10
+  |
+5 | #[derive(TreeHash)]
+  |          ^^^^^^^^ evaluation of `<Key as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+
+note: erroneous constant encountered
+ --> tests/compile_fail/compatible_union_incompatible_byte_vector_lengths.rs:5:10
+  |
+5 | #[derive(TreeHash)]
+  |          ^^^^^^^^
+  |
+  = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)

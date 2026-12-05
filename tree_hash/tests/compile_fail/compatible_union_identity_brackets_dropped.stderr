@@ -1,0 +1,13 @@
+error[E0080]: evaluation panicked: EIP-8016 compatibility of options `Slice` (selector 1) and `Byte` (selector 2) of compatible union `Slices` is unknown: a type they hold does not define its shape; declare `TreeHash::MERKLE_SHAPE` for the type without one; options of one type are accepted only when spelled with the same path (not `$crate`)
+  --> tests/compile_fail/compatible_union_identity_brackets_dropped.rs:27:10
+   |
+27 | #[derive(TreeHash)]
+   |          ^^^^^^^^ evaluation of `<Slices as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+
+note: erroneous constant encountered
+  --> tests/compile_fail/compatible_union_identity_brackets_dropped.rs:27:10
+   |
+27 | #[derive(TreeHash)]
+   |          ^^^^^^^^
+   |
+   = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)

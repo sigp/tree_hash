@@ -1,10 +1,12 @@
 pub mod impls;
 mod merkle_hasher;
+mod merkle_shape;
 mod merkleize_padded;
 mod merkleize_standard;
 mod progressive_merkle_hasher;
 
 pub use merkle_hasher::{Error, MerkleHasher};
+pub use merkle_shape::{Compatibility, FieldShape, MerkleShape, ShapeKind, UnionOptionShape};
 pub use merkleize_padded::merkleize_padded;
 pub use merkleize_standard::merkleize_standard;
 pub use progressive_merkle_hasher::{
@@ -124,6 +126,22 @@ pub enum TreeHashType {
 }
 
 pub trait TreeHash {
+    /// The Merkleization of this type, which decides its compatibility with other types.
+    ///
+    /// The shape must describe the tree that the root builds, and agree with the tree hash type.
+    /// A wrong shape lets an illegal compatible union compile.
+    ///
+    /// The default is opaque.
+    /// A compatible union then refuses this type as an option, unless the other option is spelled with the same type.
+    /// That identity applies to a whole option only: an opaque type inside two different options is refused.
+    ///
+    /// Build the shape with the constructors of the shape type, which refuse an illegal type at compile time.
+    ///
+    /// Source: [EIP-8016, Compatible Merkleization][compat].
+    ///
+    /// [compat]: https://github.com/ethereum/EIPs/blob/f2a1996987ca6753f026f7265dfac9c036bcfa58/EIPS/eip-8016.md#compatible-merkleization
+    const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::opaque();
+
     fn tree_hash_type() -> TreeHashType;
 
     fn tree_hash_packed_encoding(&self) -> PackedEncoding;
@@ -138,6 +156,8 @@ impl<T> TreeHash for &T
 where
     T: TreeHash,
 {
+    const MERKLE_SHAPE: &'static MerkleShape = T::MERKLE_SHAPE;
+
     fn tree_hash_type() -> TreeHashType {
         T::tree_hash_type()
     }

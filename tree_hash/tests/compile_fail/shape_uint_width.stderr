@@ -1,0 +1,16 @@
+error[E0080]: evaluation panicked: illegal uintN: SSZ defines N in 8, 16, 32, 64, 128 and 256 only
+ --> tests/compile_fail/shape_uint_width.rs:4:24
+  |
+4 | const _: MerkleShape = MerkleShape::uint(24);
+  |                        ^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed inside this call
+  |
+note: inside `MerkleShape::uint`
+ --> $RUST/core/src/panic.rs
+  |
+  |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: src/merkle_shape.rs
+  |
+  |         panic!("illegal uintN: SSZ defines N in 8, 16, 32, 64, 128 and 256 only")
+  |         ------------------------------------------------------------------------- in this macro invocation
