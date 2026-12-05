@@ -113,11 +113,11 @@ impl ProgressiveMerkleHasher {
         }
 
         // Forward each complete 32-byte chunk directly, then carry the remainder.
-        let mut chunks = bytes.chunks_exact(BYTES_PER_CHUNK);
-        for chunk in &mut chunks {
+        let (chunks, remainder) = bytes.as_chunks::<BYTES_PER_CHUNK>();
+        for chunk in chunks {
             self.process_chunk(chunk)?;
         }
-        self.buffer.extend_from_slice(chunks.remainder());
+        self.buffer.extend_from_slice(remainder);
 
         Ok(())
     }
