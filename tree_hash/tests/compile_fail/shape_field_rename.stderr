@@ -1,0 +1,5 @@
+error[E0616]: field `name` of struct `FieldShape` is private
+ --> tests/compile_fail/shape_field_rename.rs:8:11
+  |
+8 |     field.name = "b";
+  |           ^^^^ private field

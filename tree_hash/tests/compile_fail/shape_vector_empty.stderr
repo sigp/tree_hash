@@ -1,0 +1,19 @@
+error[E0080]: evaluation panicked: illegal Vector[type, 0]: SSZ forbids an empty vector type
+ --> tests/compile_fail/shape_vector_empty.rs:4:24
+  |
+4 | const _: MerkleShape = MerkleShape::vector(&MerkleShape::uint(8), 0);
+  |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed inside this call
+  |
+note: inside `MerkleShape::vector`
+ --> $RUST/core/src/panic.rs
+  |
+  |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: src/merkle_shape.rs
+  |
+  | /         assert!(
+  | |             length > 0,
+  | |             "illegal Vector[type, 0]: SSZ forbids an empty vector type"
+  | |         );
+  | |_________- in this macro invocation

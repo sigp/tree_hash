@@ -2,6 +2,7 @@
 members = [
     "tree_hash",
     "tree_hash_derive",
+    "tree_hash_test_helper",
 ]
 resolver = "2"
 

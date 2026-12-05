@@ -1,0 +1,19 @@
+error[E0080]: evaluation panicked: illegal compatible union: EIP-8016 allows at most 127 options, one per selector
+ --> tests/compile_fail/shape_union_too_many_options.rs:8:24
+  |
+8 | const _: MerkleShape = MerkleShape::compatible_union(&OPTIONS);
+  |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed inside this call
+  |
+note: inside `MerkleShape::compatible_union`
+ --> $RUST/core/src/panic.rs
+  |
+  |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: src/merkle_shape.rs
+  |
+  | /         assert!(
+  | |             options.len() <= MAX_OPTIONS,
+  | |             "illegal compatible union: EIP-8016 allows at most 127 options, one per selector"
+  | |         );
+  | |_________- in this macro invocation

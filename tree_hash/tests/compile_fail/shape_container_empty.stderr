@@ -1,0 +1,19 @@
+error[E0080]: evaluation panicked: illegal container: SSZ forbids a container with no fields
+ --> tests/compile_fail/shape_container_empty.rs:4:24
+  |
+4 | const _: MerkleShape = MerkleShape::container(&[]);
+  |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed inside this call
+  |
+note: inside `MerkleShape::container`
+ --> $RUST/core/src/panic.rs
+  |
+  |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: src/merkle_shape.rs
+  |
+  | /         assert!(
+  | |             !fields.is_empty(),
+  | |             "illegal container: SSZ forbids a container with no fields"
+  | |         );
+  | |_________- in this macro invocation

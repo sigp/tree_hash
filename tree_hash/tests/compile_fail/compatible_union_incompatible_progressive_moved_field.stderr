@@ -1,0 +1,13 @@
+error[E0080]: evaluation panicked: EIP-8016 illegal type: options `Square` (selector 1) and `Moved` (selector 2) of compatible union `Shape` have incompatible Merkleization
+  --> tests/compile_fail/compatible_union_incompatible_progressive_moved_field.rs:18:10
+   |
+18 | #[derive(TreeHash)]
+   |          ^^^^^^^^ evaluation of `<Shape as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+
+note: erroneous constant encountered
+  --> tests/compile_fail/compatible_union_incompatible_progressive_moved_field.rs:18:10
+   |
+18 | #[derive(TreeHash)]
+   |          ^^^^^^^^
+   |
+   = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)

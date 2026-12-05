@@ -1,0 +1,19 @@
+error[E0080]: evaluation panicked: illegal compatible union: EIP-8016 forbids a union without options
+ --> tests/compile_fail/shape_union_empty.rs:4:24
+  |
+4 | const _: MerkleShape = MerkleShape::compatible_union(&[]);
+  |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed inside this call
+  |
+note: inside `MerkleShape::compatible_union`
+ --> $RUST/core/src/panic.rs
+  |
+  |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+  |
+ ::: src/merkle_shape.rs
+  |
+  | /         assert!(
+  | |             !options.is_empty(),
+  | |             "illegal compatible union: EIP-8016 forbids a union without options"
+  | |         );
+  | |_________- in this macro invocation

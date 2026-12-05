@@ -1,0 +1,5 @@
+error[E0616]: field `kind` of struct `MerkleShape` is private
+ --> tests/compile_fail/shape_kind_set.rs:6:11
+  |
+6 |     shape.kind = ShapeKind::Uint { bits: 24 };
+  |           ^^^^ private field

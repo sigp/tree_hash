@@ -23,6 +23,7 @@ rand = "0.9"
 tree_hash_derive = { path = "../tree_hash_derive" }
 ethereum_ssz_derive = "0.10"
 trybuild = "1"
+tree_hash_test_helper = { path = "../tree_hash_test_helper" }
 
 [features]
 default = ["ring"]

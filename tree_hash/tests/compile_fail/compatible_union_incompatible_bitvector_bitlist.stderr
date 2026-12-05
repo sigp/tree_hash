@@ -1,0 +1,13 @@
+error[E0080]: evaluation panicked: EIP-8016 illegal type: options `Vector` (selector 1) and `List` (selector 2) of compatible union `Bits` have incompatible Merkleization
+ --> tests/compile_fail/compatible_union_incompatible_bitvector_bitlist.rs:6:10
+  |
+6 | #[derive(TreeHash)]
+  |          ^^^^^^^^ evaluation of `<Bits as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+
+note: erroneous constant encountered
+ --> tests/compile_fail/compatible_union_incompatible_bitvector_bitlist.rs:6:10
+  |
+6 | #[derive(TreeHash)]
+  |          ^^^^^^^^
+  |
+  = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)

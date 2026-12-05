@@ -1,0 +1,5 @@
+error[E0616]: field `selector` of struct `UnionOptionShape` is private
+ --> tests/compile_fail/shape_selector_set.rs:8:12
+  |
+8 |     option.selector = 0;
+  |            ^^^^^^^^ private field

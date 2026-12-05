@@ -1,6 +1,7 @@
 use super::*;
 use alloy_primitives::{Address, FixedBytes, U128, U256};
 use ssz::{Bitfield, Fixed, Progressive, Variable};
+use std::rc::Rc;
 use std::sync::Arc;
 use typenum::Unsigned;
 
@@ -13,6 +14,8 @@ fn int_to_hash256(int: u64) -> Hash256 {
 macro_rules! impl_for_bitsize {
     ($type: ident, $bit_size: expr) => {
         impl TreeHash for $type {
+            const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::uint($bit_size);
+
             fn tree_hash_type() -> TreeHashType {
                 TreeHashType::Basic
             }
@@ -40,6 +43,8 @@ impl_for_bitsize!(u64, 64);
 impl_for_bitsize!(usize, 64);
 
 impl TreeHash for bool {
+    const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::boolean();
+
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::Basic
     }
@@ -58,6 +63,13 @@ impl TreeHash for bool {
 }
 
 impl<const N: usize> TreeHash for [u8; N] {
+    // SSZ forbids `Vector[byte, 0]`, so an empty array has no shape and keeps the opaque one.
+    const MERKLE_SHAPE: &'static MerkleShape = if N == 0 {
+        &MerkleShape::opaque()
+    } else {
+        &MerkleShape::vector(u8::MERKLE_SHAPE, N)
+    };
+
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::Vector
     }
@@ -78,6 +90,8 @@ impl<const N: usize> TreeHash for [u8; N] {
 }
 
 impl TreeHash for U128 {
+    const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::uint(128);
+
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::Basic
     }
@@ -96,6 +110,8 @@ impl TreeHash for U128 {
 }
 
 impl TreeHash for U256 {
+    const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::uint(256);
+
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::Basic
     }
@@ -114,6 +130,8 @@ impl TreeHash for U256 {
 }
 
 impl TreeHash for Address {
+    const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::vector(u8::MERKLE_SHAPE, 20);
+
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::Vector
     }
@@ -135,6 +153,13 @@ impl TreeHash for Address {
 
 // This implementation covers `Hash256`/`B256` as well.
 impl<const N: usize> TreeHash for FixedBytes<N> {
+    // SSZ forbids `Vector[byte, 0]`, so an empty array has no shape and keeps the opaque one.
+    const MERKLE_SHAPE: &'static MerkleShape = if N == 0 {
+        &MerkleShape::opaque()
+    } else {
+        &MerkleShape::vector(u8::MERKLE_SHAPE, N)
+    };
+
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::Vector
     }
@@ -152,23 +177,34 @@ impl<const N: usize> TreeHash for FixedBytes<N> {
     }
 }
 
-impl<T: TreeHash> TreeHash for Arc<T> {
-    fn tree_hash_type() -> TreeHashType {
-        T::tree_hash_type()
-    }
+// A shared or owned pointer hashes as the value it points to, so it has the value's shape.
+macro_rules! impl_for_pointer {
+    ($pointer: ident) => {
+        impl<T: TreeHash> TreeHash for $pointer<T> {
+            const MERKLE_SHAPE: &'static MerkleShape = T::MERKLE_SHAPE;
 
-    fn tree_hash_packed_encoding(&self) -> PackedEncoding {
-        self.as_ref().tree_hash_packed_encoding()
-    }
+            fn tree_hash_type() -> TreeHashType {
+                T::tree_hash_type()
+            }
 
-    fn tree_hash_packing_factor() -> usize {
-        T::tree_hash_packing_factor()
-    }
+            fn tree_hash_packed_encoding(&self) -> PackedEncoding {
+                self.as_ref().tree_hash_packed_encoding()
+            }
 
-    fn tree_hash_root(&self) -> Hash256 {
-        self.as_ref().tree_hash_root()
-    }
+            fn tree_hash_packing_factor() -> usize {
+                T::tree_hash_packing_factor()
+            }
+
+            fn tree_hash_root(&self) -> Hash256 {
+                self.as_ref().tree_hash_root()
+            }
+        }
+    };
 }
+
+impl_for_pointer!(Arc);
+impl_for_pointer!(Box);
+impl_for_pointer!(Rc);
 
 /// A helper function providing common functionality for finding the Merkle root of some bytes that
 /// represent a bitfield.
@@ -188,6 +224,8 @@ pub fn bitfield_bytes_tree_hash_root<N: Unsigned>(bytes: &[u8]) -> Hash256 {
 }
 
 impl<N: Unsigned + Clone> TreeHash for Bitfield<Variable<N>> {
+    const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::bitlist(N::USIZE);
+
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::List
     }
@@ -209,6 +247,8 @@ impl<N: Unsigned + Clone> TreeHash for Bitfield<Variable<N>> {
 }
 
 impl TreeHash for Bitfield<Progressive> {
+    const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::progressive_bitlist();
+
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::List
     }
@@ -247,6 +287,13 @@ impl TreeHash for Bitfield<Progressive> {
 }
 
 impl<N: Unsigned + Clone> TreeHash for Bitfield<Fixed<N>> {
+    // SSZ forbids `Bitvector[0]`, so an empty bitvector has no shape and keeps the opaque one.
+    const MERKLE_SHAPE: &'static MerkleShape = if N::USIZE == 0 {
+        &MerkleShape::opaque()
+    } else {
+        &MerkleShape::bitvector(N::USIZE)
+    };
+
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::Vector
     }
@@ -267,9 +314,101 @@ impl<N: Unsigned + Clone> TreeHash for Bitfield<Fixed<N>> {
 #[cfg(test)]
 mod test {
     use super::*;
-    use ssz::{BitList, BitVector};
+    use ssz::{BitList, BitVector, ProgressiveBitList};
     use std::str::FromStr;
     use typenum::{U32, U8};
+
+    #[test]
+    fn merkle_shapes() {
+        // Every basic type is a `uintN` of its width, and `usize` hashes as `uint64`.
+        let uint = |bits| MerkleShape::uint(bits);
+        assert_eq!(*u8::MERKLE_SHAPE, uint(8));
+        assert_eq!(*u16::MERKLE_SHAPE, uint(16));
+        assert_eq!(*u32::MERKLE_SHAPE, uint(32));
+        assert_eq!(*u64::MERKLE_SHAPE, uint(64));
+        assert_eq!(*usize::MERKLE_SHAPE, uint(64));
+        assert_eq!(*U128::MERKLE_SHAPE, uint(128));
+        assert_eq!(*U256::MERKLE_SHAPE, uint(256));
+        assert_eq!(*bool::MERKLE_SHAPE, MerkleShape::boolean());
+
+        // Every byte array is `ByteVector[N]`, which SSZ defines as `Vector[byte, N]`.
+        const UINT8: MerkleShape = MerkleShape::uint(8);
+        let bytes = |length| MerkleShape::vector(&UINT8, length);
+        assert_eq!(*<[u8; 7]>::MERKLE_SHAPE, bytes(7));
+        assert_eq!(*Address::MERKLE_SHAPE, bytes(20));
+        assert_eq!(*FixedBytes::<48>::MERKLE_SHAPE, bytes(48));
+        assert_eq!(*Hash256::MERKLE_SHAPE, bytes(32));
+
+        // A bitfield carries its capacity in bits, and a progressive one has none.
+        assert_eq!(*BitVector::<U8>::MERKLE_SHAPE, MerkleShape::bitvector(8));
+        assert_eq!(*BitList::<U32>::MERKLE_SHAPE, MerkleShape::bitlist(32));
+        assert_eq!(
+            *ProgressiveBitList::MERKLE_SHAPE,
+            MerkleShape::progressive_bitlist()
+        );
+
+        // A shared or borrowed value hashes as the value, so it has the value's shape.
+        assert_eq!(*Arc::<u16>::MERKLE_SHAPE, uint(16));
+        assert_eq!(*Box::<u16>::MERKLE_SHAPE, uint(16));
+        assert_eq!(*Rc::<u16>::MERKLE_SHAPE, uint(16));
+        assert_eq!(*<&u32>::MERKLE_SHAPE, uint(32));
+    }
+
+    /// The tree kind that a shape implies.
+    fn kind_of(shape: &MerkleShape) -> TreeHashType {
+        match shape.kind() {
+            ShapeKind::Uint { .. } | ShapeKind::Boolean => TreeHashType::Basic,
+            ShapeKind::Vector { .. } | ShapeKind::Bitvector { .. } => TreeHashType::Vector,
+            ShapeKind::List { .. }
+            | ShapeKind::Bitlist { .. }
+            | ShapeKind::ProgressiveBitlist
+            | ShapeKind::ProgressiveList { .. } => TreeHashType::List,
+            ShapeKind::Container { .. }
+            | ShapeKind::ProgressiveContainer { .. }
+            | ShapeKind::CompatibleUnion { .. }
+            | ShapeKind::Opaque => TreeHashType::Container,
+        }
+    }
+
+    #[test]
+    fn merkle_shapes_agree_with_tree_hash_types() {
+        // Invariant: every impl declares the kind of tree its root builds.
+        let cases = [
+            (u8::tree_hash_type(), u8::MERKLE_SHAPE),
+            (u16::tree_hash_type(), u16::MERKLE_SHAPE),
+            (u32::tree_hash_type(), u32::MERKLE_SHAPE),
+            (u64::tree_hash_type(), u64::MERKLE_SHAPE),
+            (usize::tree_hash_type(), usize::MERKLE_SHAPE),
+            (U128::tree_hash_type(), U128::MERKLE_SHAPE),
+            (U256::tree_hash_type(), U256::MERKLE_SHAPE),
+            (bool::tree_hash_type(), bool::MERKLE_SHAPE),
+            (<[u8; 7]>::tree_hash_type(), <[u8; 7]>::MERKLE_SHAPE),
+            (Address::tree_hash_type(), Address::MERKLE_SHAPE),
+            (
+                FixedBytes::<48>::tree_hash_type(),
+                FixedBytes::<48>::MERKLE_SHAPE,
+            ),
+            (
+                BitVector::<U8>::tree_hash_type(),
+                BitVector::<U8>::MERKLE_SHAPE,
+            ),
+            (
+                BitList::<U32>::tree_hash_type(),
+                BitList::<U32>::MERKLE_SHAPE,
+            ),
+            (
+                ProgressiveBitList::tree_hash_type(),
+                ProgressiveBitList::MERKLE_SHAPE,
+            ),
+            (Arc::<u16>::tree_hash_type(), Arc::<u16>::MERKLE_SHAPE),
+            (Box::<u16>::tree_hash_type(), Box::<u16>::MERKLE_SHAPE),
+            (Rc::<u16>::tree_hash_type(), Rc::<u16>::MERKLE_SHAPE),
+            (<&u32>::tree_hash_type(), <&u32>::MERKLE_SHAPE),
+        ];
+        for (tree_hash_type, shape) in cases {
+            assert_eq!(tree_hash_type, kind_of(shape), "{shape:?}");
+        }
+    }
 
     #[test]
     fn bool() {
@@ -287,6 +426,22 @@ mod test {
         let one = U128::from(1);
         let one_arc = Arc::new(one);
         assert_eq!(one_arc.tree_hash_root(), one.tree_hash_root());
+    }
+
+    #[test]
+    fn box_and_rc() {
+        // A pointer hashes as its value: one root, one packing.
+        let one = U128::from(1);
+        assert_eq!(Box::new(one).tree_hash_root(), one.tree_hash_root());
+        assert_eq!(Rc::new(one).tree_hash_root(), one.tree_hash_root());
+        assert_eq!(
+            Box::new(7u16).tree_hash_packed_encoding(),
+            7u16.tree_hash_packed_encoding()
+        );
+        assert_eq!(
+            Rc::<u16>::tree_hash_packing_factor(),
+            u16::tree_hash_packing_factor()
+        );
     }
 
     #[test]

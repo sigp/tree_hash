@@ -1,0 +1,26 @@
+error[E0080]: evaluation panicked: illegal progressive container: two fields share a name
+  --> tests/compile_fail/shape_layout_duplicate_names.rs:4:24
+   |
+ 4 |   const _: MerkleShape = MerkleShape::progressive_container(
+   |  ________________________^
+ 5 | |     &[true, true],
+ 6 | |     &[
+ 7 | |         FieldShape::new("a", &MerkleShape::uint(8)),
+ 8 | |         FieldShape::new("a", &MerkleShape::uint(8)),
+ 9 | |     ],
+10 | | );
+   | |_^ evaluation of `_` failed inside this call
+   |
+note: inside `MerkleShape::progressive_container`
+  --> $RUST/core/src/panic.rs
+   |
+   |           $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
+   |
+  ::: src/merkle_shape.rs
+   |
+   | /         assert!(
+   | |             names_are_distinct(fields),
+   | |             "illegal progressive container: two fields share a name"
+   | |         );
+   | |_________- in this macro invocation

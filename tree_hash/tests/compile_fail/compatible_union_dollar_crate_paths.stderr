@@ -1,0 +1,21 @@
+error[E0080]: evaluation panicked: EIP-8016 compatibility of options `Here` (selector 1) and `There` (selector 2) of compatible union `Mixed` is unknown: a type they hold does not define its shape; declare `TreeHash::MERKLE_SHAPE` for the type without one; options of one type are accepted only when spelled with the same path (not `$crate`)
+  --> tests/compile_fail/compatible_union_dollar_crate_paths.rs:28:9
+   |
+28 |         tree_hash_test_helper::union_with_number!(Mixed, $crate::Number);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `<Mixed as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+...
+32 | local_union!();
+   | -------------- in this macro invocation
+   |
+   = note: this error originates in the macro `$crate::panic::panic_2021` which comes from the expansion of the macro `local_union` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+note: erroneous constant encountered
+  --> tests/compile_fail/compatible_union_dollar_crate_paths.rs:28:9
+   |
+28 |         tree_hash_test_helper::union_with_number!(Mixed, $crate::Number);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+32 | local_union!();
+   | -------------- in this macro invocation
+   |
+   = note: this note originates in the derive macro `::tree_hash_derive::TreeHash` which comes from the expansion of the macro `local_union` (in Nightly builds, run with -Z macro-backtrace for more info)

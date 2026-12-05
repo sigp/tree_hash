@@ -1,0 +1,19 @@
+error[E0080]: evaluation panicked: EIP-8016 illegal type: options `Left` (selector 1) and `Right` (selector 2) of compatible union `Either` have incompatible Merkleization
+ --> tests/compile_fail_monomorphized/compatible_union_generic_incompatible.rs:5:10
+  |
+5 | #[derive(TreeHash)]
+  |          ^^^^^^^^ evaluation of `<Either<u8, u16> as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+
+note: erroneous constant encountered
+ --> tests/compile_fail_monomorphized/compatible_union_generic_incompatible.rs:5:10
+  |
+5 | #[derive(TreeHash)]
+  |          ^^^^^^^^
+  |
+  = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+note: the above error was encountered while instantiating `fn <Either<u8, u16> as TreeHash>::tree_hash_root`
+  --> tests/compile_fail_monomorphized/compatible_union_generic_incompatible.rs:21:13
+   |
+21 |     let _ = illegal.tree_hash_root();
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^

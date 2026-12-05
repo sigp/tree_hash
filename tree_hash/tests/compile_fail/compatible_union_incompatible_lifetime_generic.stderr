@@ -1,0 +1,13 @@
+error[E0080]: evaluation panicked: EIP-8016 illegal type: options `Small` (selector 1) and `Wide` (selector 2) of compatible union `Borrowed` have incompatible Merkleization
+ --> tests/compile_fail/compatible_union_incompatible_lifetime_generic.rs:4:10
+  |
+4 | #[derive(TreeHash)]
+  |          ^^^^^^^^ evaluation of `<Borrowed<'_> as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+
+note: erroneous constant encountered
+ --> tests/compile_fail/compatible_union_incompatible_lifetime_generic.rs:4:10
+  |
+4 | #[derive(TreeHash)]
+  |          ^^^^^^^^
+  |
+  = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)
