@@ -208,7 +208,7 @@ impl<N: Unsigned + Clone> TreeHash for Bitfield<Variable<N>> {
     }
 }
 
-impl TreeHash for Bitfield<Progressive> {
+impl<N: Unsigned + Clone> TreeHash for Bitfield<Progressive<N>> {
     fn tree_hash_type() -> TreeHashType {
         TreeHashType::List
     }

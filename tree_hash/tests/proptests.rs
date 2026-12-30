@@ -11,7 +11,7 @@
 
 use ethereum_hashing::hash32_concat;
 use proptest::prelude::*;
-use ssz::ProgressiveBitList;
+use ssz::{NoLimit, ProgressiveBitList};
 use tree_hash::{
     merkle_root, merkleize_padded, merkleize_standard, mix_in_length, Error, Hash256, MerkleHasher,
     ProgressiveMerkleHasher, TreeHash, BYTES_PER_CHUNK,
@@ -145,7 +145,7 @@ proptest! {
     fn progressive_bitlist_matches_reference(
         bits in proptest::collection::vec(any::<bool>(), 0..=MAX_BITLIST_BITS),
     ) {
-        let mut bitlist = ProgressiveBitList::with_capacity(bits.len());
+        let mut bitlist = ProgressiveBitList::<NoLimit>::with_capacity(bits.len()).unwrap();
         for (i, bit) in bits.iter().enumerate() {
             bitlist.set(i, *bit).expect("index is within the bitlist length");
         }
