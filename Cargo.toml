@@ -6,7 +6,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.12.1"
+version = "0.12.2"
 edition = "2021"
 license = "Apache-2.0"
 readme = "README.md"
@@ -14,7 +14,3 @@ repository = "https://github.com/sigp/tree_hash"
 keywords = ["ethereum"]
 categories = ["cryptography::cryptocurrencies"]
 
-# TODO: Remove once ethereum_ssz is published.
-[patch.crates-io]
-ethereum_ssz = { git = "https://github.com/sigp/ethereum_ssz", rev = "666b216d5cbe50eb99c6ad9788f115ef7ac14cd2" }
-ethereum_ssz_derive = { git = "https://github.com/sigp/ethereum_ssz", rev = "666b216d5cbe50eb99c6ad9788f115ef7ac14cd2" }
